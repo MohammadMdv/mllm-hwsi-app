@@ -1,0 +1,44 @@
+services:
+  mllm-hwsi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # host networking during build so in-container apt/uv can reach a host-loopback proxy
+      # (10809 binds 127.0.0.1 only). HTTP_PROXY/HTTPS_PROXY come from .env substitution.
+      network: host
+      args:
+        HTTP_PROXY: ${HTTP_PROXY:-}
+        HTTPS_PROXY: ${HTTPS_PROXY:-}
+        NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,::1}
+    image: mllm-hwsi-app:latest
+    container_name: mllm-hwsi
+    # GPU passthrough via the registered "nvidia" runtime (legacy injection).
+    # NOTE: do NOT use `gpus: all` here — that takes docker's --gpus hook path, which the
+    # snap toolkit rejects when in CDI mode. `runtime: nvidia` + NVIDIA_VISIBLE_DEVICES works
+    # once the toolkit mode is set to "legacy" (see README "GPU runtime" section).
+    runtime: nvidia
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+      - PROXY_URL=${PROXY_URL:-}
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    # Reach a host-local proxy (config network.proxy_url=http://host.docker.internal:10809).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Live-mount code so edits skip a rebuild.
+      - ./app:/workspace/app
+      - ./scripts:/workspace/scripts
+      - ./upstream:/workspace/upstream   # overlay vendored upstream (lets us patch missing files)
+      - ./config.yaml:/workspace/config.yaml
+      # Persisted data / weights / feature cache.
+      - ./data:/workspace/data
+      - ./model_cache:/workspace/model_cache
+      - ./features:/workspace/features
+      - ./results:/workspace/results
+    ports:
+      - "7860:7860"
+    shm_size: "16gb"
+    # Default command (serve). Override per-task, e.g.:
+    #   docker compose run --rm mllm-hwsi python scripts/build_features.py
+    command: ["python", "-m", "app.serve_app"]

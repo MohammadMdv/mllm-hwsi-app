@@ -1,0 +1,26 @@
+# Data, weights, caches — never commit
+data/
+model_cache/
+features/
+*.svs
+*.tif
+*.tiff
+*.ndpi
+*.pt
+*.pth
+*.bin
+*.safetensors
+
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.uv/
+*.egg-info/
+
+# Misc
+*.log
+.DS_Store

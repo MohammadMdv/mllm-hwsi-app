@@ -1,0 +1,9 @@
+# Fallback (non-uv / non-Docker) install. Pulls the authoritative upstream ML/WSI stack
+# plus this app's small direct deps. Prefer `uv` (see Makefile) for reproducible installs.
+-r upstream/requirements.txt
+
+pyyaml>=6.0
+pydantic>=2.5
+gdown>=5.2
+requests>=2.31
+# (gradio, huggingface_hub already pinned in upstream/requirements.txt)

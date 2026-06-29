@@ -12,6 +12,17 @@ import torch.nn as nn
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from huggingface_hub import hf_hub_download
 
+try:
+    from data_utils import build_prompt as _build_prompt
+except ImportError:
+    def _build_prompt(question_text: str) -> str:  # fallback inline copy
+        return (
+            "You are an expert histopathology assistant.\n"
+            "You are given compressed multimodal pathology tokens extracted from a whole-slide image.\n"
+            "Answer the user's histopathology question carefully and in detail.\n\n"
+            f"Question:\n{question_text}\n"
+        )
+
 
 @dataclass
 class VLProjectorConfig:
@@ -670,12 +681,16 @@ class MLLMHWSI(nn.Module):
         )
         slide_tokens = slide_tokens.to(dtype=llm_dtype)
 
-        formatted_prompt = self.format_chat(prompt)
+        # Wrap with the same preamble used at stage-3 training time.
+        # apply_chat_template already emits all special tokens, so use
+        # add_special_tokens=False to avoid a spurious double-BOS.
+        formatted_prompt = self.format_chat(_build_prompt(prompt))
         text_inputs = self.tokenizer(
             formatted_prompt,
             return_tensors="pt",
             padding=True,
             truncation=True,
+            add_special_tokens=False,
         )
         input_ids = text_inputs["input_ids"].to(self.device)
         text_attention_mask = text_inputs["attention_mask"].to(self.device)

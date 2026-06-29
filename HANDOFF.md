@@ -1,5 +1,11 @@
 # HANDOFF — MLLM-HWSI Inference App
 
+> ⚠️ **Outcome update:** later validation showed the released `Bastech/MLLM-HWSI` checkpoint is not
+> image-grounded (the VL projector is "dead" — same output for every input, incl. random noise), and
+> the paper's zero-shot classification needs unreleased Stage-I encoders. The "runs end-to-end / VQA
+> working" notes below describe the *app plumbing*, which is correct, but the generative output is
+> driven by the LLM prior, not the slide. See **FINDINGS.md** and `scripts/diagnostics/`.
+
 Full context for the next human/AI session. Kept in sync with README.md.
 
 ## Goal

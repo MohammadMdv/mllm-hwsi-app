@@ -66,8 +66,39 @@ def load_model(s):
     local_dir = s.abspath(s.model.local_dir)
     source = str(local_dir) if (local_dir / "config.json").exists() else s.model.name
     dtype = torch.float16 if s.device.startswith("cuda") else torch.float32
-    m = MLLMHWSI.from_pretrained(source=source, projector_cfg=cfg, device=s.device,
-                                 dtype=dtype, token=s.hf_token)
+
+    m, load_info = MLLMHWSI.from_pretrained(
+        source=source, projector_cfg=cfg, device=s.device,
+        dtype=dtype, token=s.hf_token, return_loading_info=True)
+
+    # --- Projector load diagnostics ---
+    vp_info = load_info.get("vl_projector") or {}
+    missing = vp_info.get("missing_keys", [])
+    unexpected = vp_info.get("unexpected_keys", [])
+    print(f"\n[diag] Projector load: missing={len(missing)} unexpected={len(unexpected)}")
+    if missing:
+        print(f"  MISSING (first 10): {missing[:10]}")
+    if unexpected:
+        print(f"  UNEXPECTED (first 10): {unexpected[:10]}")
+
+    # Weight-norm sanity: randomly-initialized projectors have ~gaussian norms.
+    # A trained projector has learned, non-trivially-different norms.
+    vp = m.vl_projector
+    _norms = {}
+    for name, p in vp.named_parameters():
+        if p.requires_grad:
+            _norms[name] = float(p.data.float().norm())
+    total_params = sum(p.numel() for p in vp.parameters())
+    total_norm = float(sum(v ** 2 for v in _norms.values()) ** 0.5)
+    q_std = float(vp.compressor.queries.data.float().std())
+    print(f"[diag] Projector param count={total_params:,}  total-norm={total_norm:.2f}"
+          f"  compressor.queries.std={q_std:.4f}")
+    print(f"[diag] (rand-init query std ≈ 1/sqrt(dim)={1/(cfg.llm_dim**0.5):.4f}; "
+          f"if close, projector is random)")
+    if not missing and not unexpected:
+        print("[diag] Projector state-dict matched cleanly (strict=True equivalent)")
+    # ----------------------------------
+
     m.eval()
     return m
 

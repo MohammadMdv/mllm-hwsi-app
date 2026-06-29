@@ -10,7 +10,7 @@ device: "cuda:0"          # "cuda:0" or "cpu"
 
 # ---- Dataset ---------------------------------------------------------------
 dataset:
-  name: tcga-acc          # namespaces the feature cache: features/<name>/...
+  name: tcga-acc-v2       # namespaces the feature cache: features/<name>/...
   n_slides: 25           # subsample size when downloading (keeps disk bounded)
   wsi_dir: data/tcga-acc/wsi          # where .svs slides live
   gt_json: data/tcga-acc/wsi_bench_test.jsonl   # WSI-Bench test JSONL (per-line `metadata` test_type)
@@ -35,7 +35,7 @@ encoders:
   hipt_4k_ckpt: model_cache/encoders/vit_4096_xs_dino.pth
   conch_ckpt: model_cache/encoders/pytorch_model.bin   # CONCH weight (gdown named it generically)
   conch_model_cfg: conch_ViT-B-16
-  encoder_name: conch_v15              # TRIDENT encoder name
+  encoder_name: conch_v1               # TRIDENT encoder name (training used conch_v1)
   # Google Drive folder URLs from the upstream README (download_weights.py uses gdown --folder)
   gdrive_folders:
     hipt: "https://drive.google.com/drive/folders/1dzOOKTHMPbDh59zPEkOZX5ss6A6Vj9R1"
@@ -44,12 +44,12 @@ encoders:
 
 # ---- Offline build (feature extraction) ------------------------------------
 build:
-  features_dir: features               # base; per-dataset cache = features/<dataset.name>
+  features_dir: features2              # base; per-dataset cache = features2/<dataset.name>
   regions_dir: features/_regions       # intermediate CLAM-style region h5 (large; can be purged)
   magnification: 20                    # 20 | 40
   region_size: 4096
   patch_size: 256
-  top_k: 48                            # patches kept per region after HPS filtering (paper ~48)
+  top_k: 16                            # patches kept per region (paper training: 16)
   fp16: true                           # autocast on CUDA during extraction
   skip_existing: true
 

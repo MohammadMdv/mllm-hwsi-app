@@ -1,5 +1,13 @@
 # MLLM-HWSI Inference App
 
+> ⚠️ **Reproducibility status — read first.** While validating this app we found that the **public
+> `Bastech/MLLM-HWSI` checkpoint cannot reproduce the paper's image-conditional results**: the
+> released VL projector is "dead" (it maps every slide — and random noise — to the *same* tokens, so
+> the model can't see the image), and the paper's zero-shot classification relies on **Stage-I
+> encoders that were never released**. See **[FINDINGS.md](FINDINGS.md)** for the evidence and
+> `scripts/diagnostics/` for the reproduction. The app code below is correct and runs; the
+> *released weights* are the limitation.
+
 A small, Dockerized web app to run **inference** with [MLLM-HWSI](https://github.com/BasitAlawode/HWSI-MLLM)
 (Alawode et al., CVPR 2026) — a hierarchical, WSI-level multimodal LLM — on a **single 24 GB GPU**.
 It wraps the upstream inference code with a config-driven, two-phase design:
